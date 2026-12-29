@@ -1,9 +1,13 @@
 import os
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from PyPDF2 import PdfReader, PdfWriter
 
 from modules.paths import Paths
 from modules.pdf_creator import PdfCreator
+from modules.pdf_logo_creator import PdfLogoCreator, Point
 from tests.commons import (
     create_directory,
     create_logo_file,
@@ -127,6 +131,57 @@ class TestPdfCreatorMethods(unittest.TestCase):
 
         finally:
             restore_env(tmp_dir)
+
+    def test_watermark_preserves_mixed_page_formats(self):
+        formats = [
+            (595, 842, 0),
+            (792, 612, 0),
+            (420, 420, 90),
+            (612, 792, 180),
+            (595, 842, 270),
+            (842, 1191, 0),
+        ]
+        with TemporaryDirectory() as directory:
+            logo = os.path.join(directory, "logo.pdf")
+            image = os.path.join(test_directory, "test_files", "image_logo.png")
+            PdfLogoCreator(image, logo, Point(30, 15), Point(10, 20))
+            source = Path(directory) / "mixed.pdf"
+            output = Path(directory) / "watermarked.pdf"
+            writer = PdfWriter()
+            for width, height, rotation in formats:
+                writer.add_blank_page(width, height)
+                if rotation:
+                    writer.pages[-1].rotate(rotation)
+            # The visible area need not start at the media box origin.
+            writer.pages[-1].cropbox.lower_left = (12, 20)
+            writer.pages[-1].cropbox.upper_right = (810, 1150)
+            with source.open("wb") as stream:
+                writer.write(stream)
+
+            self.assertTrue(PdfCreator(logo).create_watermark(source, output, logo))
+            pages = PdfReader(output).pages
+            self.assertEqual(len(pages), len(formats))
+            for page, expected in zip(pages, formats):
+                with self.subTest(expected=expected):
+                    box = page.mediabox
+                    self.assertEqual((box.width, box.height, page.rotation), expected)
+                    # Check the position in the viewer, not just a nonempty stream.
+                    page.transfer_rotation_to_content()
+                    images = []
+
+                    def record_image(operator, _args, matrix, _text_matrix):
+                        if operator == b"Do":
+                            images.append(matrix)
+
+                    page.extract_text(visitor_operand_before=record_image)
+                    self.assertEqual(len(images), 1)
+                    width, skew_y, skew_x, height, x, y = images[0]
+                    left = x - float(page.cropbox.left)
+                    top = float(page.cropbox.top) - y - height
+                    self.assertAlmostEqual(skew_x, 0)
+                    self.assertAlmostEqual(skew_y, 0)
+                    for points, mm in zip((width, height, left, top), (30, 15, 10, 20)):
+                        self.assertAlmostEqual(points, mm * 72 / 25.4, delta=0.02)
 
     def test_create_watermark_not_existing_logo(self):
         """
