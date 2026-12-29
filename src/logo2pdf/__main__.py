@@ -3,8 +3,8 @@
 
 import argparse
 import logging
-from pathlib import Path
 import sys
+from pathlib import Path
 
 from PySide6.QtWidgets import QApplication
 

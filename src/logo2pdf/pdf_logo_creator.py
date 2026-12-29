@@ -1,7 +1,7 @@
 """Create a PDF watermark containing a logo image using fpdf2."""
 
-from dataclasses import dataclass
 import logging
+from dataclasses import dataclass
 from pathlib import Path
 
 from fpdf import FPDF
@@ -22,12 +22,12 @@ class PdfLogoCreator:
         logo_file: str | Path,
         output_file: str | Path,
         dimension: Point,
-        position: Point = Point(5, 5),
+        position: Point | None = None,
     ) -> None:
         self.logo_file: Path = Path(logo_file)
         self.output_file: Path = Path(output_file)
         self.logo_dimension: Point = dimension
-        self.logo_position: Point = position
+        self.logo_position: Point = position if position is not None else Point(5, 5)
         self.create_pdf_logo()
 
     @classmethod
@@ -36,7 +36,7 @@ class PdfLogoCreator:
         logo_file: str | Path,
         output_file: str | Path,
         dimension: Point,
-        position: Point = Point(5, 5),
+        position: Point | None = None,
     ) -> "PdfLogoCreator | None":
         try:
             return cls(logo_file, output_file, dimension, position)

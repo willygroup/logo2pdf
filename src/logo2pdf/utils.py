@@ -1,9 +1,10 @@
 """Environment setup and cross-platform helper utilities."""
 
 import logging
-from pathlib import Path
+import os
 import platform
 import subprocess
+from pathlib import Path
 
 from logo2pdf.paths import Paths
 from logo2pdf.pdf_creator import PdfCreator
@@ -35,8 +36,6 @@ def open_directory(directory: str | Path) -> bool:
                 pass
         elif os_name == "Windows":
             # pylint: disable=no-member
-            import os  # noqa: PLC0415
-
             os.startfile(target)  # type: ignore[attr-defined]
         elif os_name == "Darwin":
             with subprocess.Popen(["open", target]):

@@ -1,7 +1,7 @@
-from dataclasses import dataclass, field
 import logging
-from pathlib import Path
 import shutil
+from dataclasses import dataclass, field
+from pathlib import Path
 
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QAction, QIcon
@@ -36,6 +36,16 @@ from logo2pdf.pdf_logo_creator import PdfLogoCreator, Point
 from logo2pdf.utils import open_directory
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass
+class LogoFormValues:
+    name: str
+    aspect_ratio: bool
+    width: str
+    height: str
+    pos_x: str
+    pos_y: str
 
 
 @dataclass
@@ -121,16 +131,12 @@ class MainWindow(QMainWindow):
         logo_settings_area.addWidget(self.logo_settings.aspect_ratio, 1, 1)
 
         logo_settings_area.addWidget(QLabel(_("Width:")), 2, 0)
-        self.logo_settings.width.textEdited.connect(
-            lambda: self.calculate_aspect_ratio("width")
-        )
+        self.logo_settings.width.textEdited.connect(lambda: self.calculate_aspect_ratio("width"))
         logo_settings_area.addWidget(self.logo_settings.width, 2, 1)
         logo_settings_area.addWidget(QLabel("[mm]"), 2, 2)
 
         logo_settings_area.addWidget(QLabel(_("Height:")), 3, 0)
-        self.logo_settings.height.textEdited.connect(
-            lambda: self.calculate_aspect_ratio("height")
-        )
+        self.logo_settings.height.textEdited.connect(lambda: self.calculate_aspect_ratio("height"))
         logo_settings_area.addWidget(self.logo_settings.height, 3, 1)
         logo_settings_area.addWidget(QLabel("[mm]"), 3, 2)
 
@@ -162,6 +168,7 @@ class MainWindow(QMainWindow):
 
     def show_pdf_logo(self) -> None:
         open_directory(Paths.logos)
+
     def create_logo_pdf(self) -> None:
         """Create a watermark PDF from the dropped image with the specified settings."""
         logo_name = self.logo_settings.name.text().strip()
@@ -208,36 +215,35 @@ class MainWindow(QMainWindow):
         self.logo_settings.default.setEnabled(True)
         self.logo_show_pdf.setEnabled(True)
 
-    def set_logo_settings(
-        self,
-        btn_text: str,
-        name: str,
-        ar: bool,
-        width: str,
-        height: str,
-        pos_x: str,
-        pos_y: str,
-    ) -> None:
+    def set_logo_settings(self, btn_text: str, values: LogoFormValues) -> None:
         self._pending_default_mode = False
         self.logo_settings.default.setText(btn_text)
-        self.logo_settings.name.setText(name)
-        self.logo_settings.aspect_ratio.setChecked(ar)
+        self.logo_settings.name.setText(values.name)
+        self.logo_settings.aspect_ratio.setChecked(values.aspect_ratio)
         try:
-            ratio = int(width) / max(1, int(height))
+            ratio = int(values.width) / max(1, int(values.height))
         except ValueError:
             ratio = 1.0
         self.logo_settings.original_aspect_ratio = ratio
-        self.logo_settings.width.setText(width)
-        self.logo_settings.height.setText(height)
-        self.logo_settings.pos_x.setText(pos_x)
-        self.logo_settings.pos_y.setText(pos_y)
+        self.logo_settings.width.setText(values.width)
+        self.logo_settings.height.setText(values.height)
+        self.logo_settings.pos_x.setText(values.pos_x)
+        self.logo_settings.pos_y.setText(values.pos_y)
 
     def set_logo_settings_from_image(self, name: str, width: int, height: int) -> None:
         d_width = 40
         ratio = width / max(1, height)
         d_height = max(1, round(d_width / ratio))
         self.set_logo_settings(
-            _("Create PDF"), name, False, str(d_width), str(d_height), "10", "10"
+            _("Create PDF"),
+            LogoFormValues(
+                name=name,
+                aspect_ratio=False,
+                width=str(d_width),
+                height=str(d_height),
+                pos_x="10",
+                pos_y="10",
+            ),
         )
         self.logo_settings.original_aspect_ratio = ratio
 
@@ -300,9 +306,7 @@ class MainWindow(QMainWindow):
                 )
                 if not metadata.store_metadata():
                     logger.error("Error storing metadata for %s", new_default_logo)
-                self.my_status.showMessage(
-                    _("Default logo updated: {}").format(new_default_logo)
-                )
+                self.my_status.showMessage(_("Default logo updated: {}").format(new_default_logo))
             except shutil.SameFileError:
                 QMessageBox.warning(
                     self,
@@ -318,7 +322,7 @@ class MainWindow(QMainWindow):
                 logger.error("Error saving default logo: %s", exc)
                 return
 
-        self.logo_show_pdf.setEnabled(False)
+            self.logo_show_pdf.setEnabled(False)
 
         res = self.logo_drop_area.set_background_image(image_url)
         width, height = res if res else (50, 50)
@@ -329,12 +333,14 @@ class MainWindow(QMainWindow):
             img = metadata.data["image"]
             self.set_logo_settings(
                 _("Create PDF"),
-                active_name,
-                bool(img.get("aspect_ratio", False)),
-                str(img.get("width", 40)),
-                str(img.get("height", 40)),
-                str(img.get("pos_x", 10)),
-                str(img.get("pos_y", 10)),
+                LogoFormValues(
+                    name=active_name,
+                    aspect_ratio=bool(img.get("aspect_ratio", False)),
+                    width=str(img.get("width", 40)),
+                    height=str(img.get("height", 40)),
+                    pos_x=str(img.get("pos_x", 10)),
+                    pos_y=str(img.get("pos_y", 10)),
+                ),
             )
             self.logo_settings.original_aspect_ratio = width / max(1, height)
         else:
@@ -372,7 +378,7 @@ class MainWindow(QMainWindow):
             f'<img src="{logo_path}" width="50" height="50">'
             f'<p style="text-align:center;"><big><b>{__package_name__}</b></big></p>'
             f'<p style="text-align:right;"><i>{_("version")}:</i> {__version__}<br/>'
-            f'<i>{_("author")}:</i> {__author_name__} ({__author_email__})<br/>'
+            f"<i>{_('author')}:</i> {__author_name__} ({__author_email__})<br/>"
             f"<i>githash:</i> {__githash__}</p>"
         )
         dlg.show()

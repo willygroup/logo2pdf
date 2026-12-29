@@ -1,15 +1,15 @@
 """Package metadata and localization setup for logo2pdf."""
 
 import gettext
-from importlib.metadata import PackageNotFoundError, metadata
 import json
 import locale
 import sys
+from importlib.metadata import PackageNotFoundError, metadata
 
 if sys.version_info >= (3, 11):
     import tomllib as tomli
 else:
-    import tomli
+    import tomli  # type: ignore[import-not-found]
 
 from .paths import Paths
 
@@ -25,11 +25,11 @@ if _PYPROJECT_PATH.is_file():
         __githash__: str = _METADATA.get("tool", {}).get("logo2pdf", {}).get("githash", "LOCAL")
 else:
     try:
-        _PKG_META = metadata(__name__)
-        __package_name__ = _PKG_META["Name"]
-        __version__ = _PKG_META["Version"]
-        __author_name__ = _PKG_META.get("Author", "Daniele Forti")
-        __author_email__ = _PKG_META.get("Author-email", "willygroup@gmail.com")
+        _PKG_META = metadata(__name__).json
+        __package_name__ = str(_PKG_META.get("name", __name__))
+        __version__ = str(_PKG_META.get("version", "0.3.0"))
+        __author_name__ = str(_PKG_META.get("author", "Daniele Forti"))
+        __author_email__ = str(_PKG_META.get("author_email", "willygroup@gmail.com"))
     except PackageNotFoundError:
         __package_name__ = __name__
         __version__ = "0.3.0"
@@ -59,8 +59,6 @@ def _resolve_locale() -> str:
 
 
 CURRENT_LOCALE = _resolve_locale()
-dictionary = gettext.translation(
-    "messages", str(Paths.locales), [CURRENT_LOCALE], fallback=True
-)
+dictionary = gettext.translation("messages", str(Paths.locales), [CURRENT_LOCALE], fallback=True)
 dictionary.install()
 _ = dictionary.gettext

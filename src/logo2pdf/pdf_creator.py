@@ -1,6 +1,5 @@
 """Provides methods to merge a logo watermark onto PDF documents using pypdf."""
 
-from copy import copy
 import logging
 from pathlib import Path
 
@@ -58,7 +57,11 @@ class PdfCreator:
     ) -> bool:
         try:
             watermark_obj = PdfReader(str(watermark))
-            watermark_page = watermark_obj.pages[0]
+            watermark_page: PageObject = watermark_obj.pages[0]
+            if watermark_page.rotation:  # pylint: disable=no-member
+                temp_writer = PdfWriter()
+                watermark_page = temp_writer.add_page(watermark_page)
+                watermark_page.transfer_rotation_to_content()
         except (OSError, IndexError, PyPdfError) as exc:
             logger.error("Failed to load watermark file %s: %s", watermark, exc)
             return False
@@ -69,8 +72,8 @@ class PdfCreator:
                 pdf_writer = PdfWriter()
 
                 for page in pdf_reader.pages:
-                    self._merge_watermark(page, watermark_page)
-                    pdf_writer.add_page(page)
+                    dest_page = pdf_writer.add_page(page)
+                    self._merge_watermark(dest_page, watermark_page)
 
                 with Path(output).open("wb") as out_stream:
                     pdf_writer.write(out_stream)
@@ -83,9 +86,6 @@ class PdfCreator:
     @staticmethod
     def _merge_watermark(page: PageObject, watermark: PageObject) -> None:
         """Keep the logo's size and offsets from the displayed top left."""
-        mark = copy(watermark)
-        if mark.rotation:
-            mark.transfer_rotation_to_content()
         box = page.cropbox
         rotation = page.rotation % 360
         origin = {
@@ -96,18 +96,21 @@ class PdfCreator:
         }[rotation]
         transform = (
             Transformation()
-            .translate(-float(mark.cropbox.left), -float(mark.cropbox.top))
+            .translate(-float(watermark.cropbox.left), -float(watermark.cropbox.top))
             .rotate(rotation)
             .translate(float(origin[0]), float(origin[1]))
         )
-        mark.add_transformation(transform)
 
-        x1, y1 = transform.apply_on(mark.trimbox.lower_left)
-        x2, y2 = transform.apply_on(mark.trimbox.upper_right)
-        mark.trimbox = RectangleObject(
-            (min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2))
-        )
-        page.merge_page(mark)
+        x1, y1 = transform.apply_on(watermark.trimbox.lower_left)
+        x2, y2 = transform.apply_on(watermark.trimbox.upper_right)
+        saved_trimbox = watermark.trimbox
+        try:
+            watermark.trimbox = RectangleObject(
+                (min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2))
+            )
+            page.merge_transformed_page(watermark, transform)
+        finally:
+            watermark.trimbox = saved_trimbox
 
     @staticmethod
     def checks_valid_pdf(input_file: str | Path) -> bool:

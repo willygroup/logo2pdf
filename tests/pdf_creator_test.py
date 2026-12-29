@@ -1,8 +1,8 @@
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 
-from pypdf import PdfReader, PdfWriter
+from pypdf import PdfWriter
 
 from logo2pdf.paths import Paths
 from logo2pdf.pdf_creator import PdfCreator
@@ -97,7 +97,8 @@ class TestPdfCreatorMethods(unittest.TestCase):
                 writer.write(stream)
 
             self.assertTrue(PdfCreator(logo).create_watermark(source, output, logo))
-            pages = PdfReader(str(output)).pages
+            inspected_writer = PdfWriter(clone_from=str(output))
+            pages = inspected_writer.pages
             self.assertEqual(len(pages), len(formats))
             for page, expected in zip(pages, formats, strict=True):
                 with self.subTest(expected=expected):
@@ -123,7 +124,9 @@ class TestPdfCreatorMethods(unittest.TestCase):
                     top = float(page.cropbox.top) - y - height
                     self.assertAlmostEqual(skew_x, 0)
                     self.assertAlmostEqual(skew_y, 0)
-                    for points, mm in zip((width, height, left, top), (30, 15, 10, 20), strict=True):
+                    for points, mm in zip(
+                        (width, height, left, top), (30, 15, 10, 20), strict=True
+                    ):
                         self.assertAlmostEqual(points, mm * 72 / 25.4, delta=0.02)
 
     def test_create_watermark_not_existing_logo(self) -> None:
