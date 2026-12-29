@@ -89,8 +89,9 @@ class MainWindow(QMainWindow):
 
         self.logo_drop_area = DropArea(_("Drag a logo here"), "image")
         self.logo_drop_area.set_size(100, 100)
-        self.logo_drop_area.set_background_color("lightgrey")
-        self.logo_drop_area.setStyleSheet("border: 2px solid darkgrey;")
+        self.logo_drop_area.setStyleSheet(
+            "background-color: white; border: 2px solid darkgrey; color: black;"
+        )
         self.logo_drop_area.set_action(self.logo_action)
 
         right_layout.addWidget(self.logo_drop_area)
