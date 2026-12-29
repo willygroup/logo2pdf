@@ -3,8 +3,10 @@ Provides methods to create PDFs
 """
 
 import os
+from copy import copy
 
-from PyPDF2 import PdfWriter, PdfReader
+from PyPDF2 import PdfWriter, PdfReader, Transformation
+from PyPDF2.generic import RectangleObject
 import PyPDF2
 
 from modules.paths import Paths
@@ -68,8 +70,8 @@ class PdfCreator:
                 return False
 
             # Watermark all the pages
-            for _i, page in enumerate(pdf_reader.pages):
-                page.merge_page(watermark_page)
+            for page in pdf_reader.pages:
+                self._merge_watermark(page, watermark_page)
                 pdf_writer.add_page(page)
 
             print(f"output: {output}")
@@ -82,6 +84,38 @@ class PdfCreator:
             except Exception:
                 print("Error writing to pdf output file")
                 return False
+
+    @staticmethod
+    def _merge_watermark(page, watermark):
+        """Keep the logo's size and offsets from the displayed top left."""
+        mark = copy(watermark)
+        if mark.rotation:
+            mark.transfer_rotation_to_content()
+        box = page.cropbox
+        rotation = page.rotation % 360
+        # PDF viewers rotate clockwise. Rotate only the mark back, so the
+        # page's own rotation, content and annotations stay in place.
+        origin = {
+            0: box.upper_left,
+            90: box.lower_left,
+            180: box.lower_right,
+            270: box.upper_right,
+        }[rotation]
+        transform = (
+            Transformation()
+            .translate(-float(mark.cropbox.left), -float(mark.cropbox.top))
+            .rotate(rotation)
+            .translate(float(origin[0]), float(origin[1]))
+        )
+        mark.add_transformation(transform)
+
+        # merge_page clips to the mark's trim box in destination coordinates.
+        x1, y1 = transform.apply_on(mark.trimbox.lower_left)
+        x2, y2 = transform.apply_on(mark.trimbox.upper_right)
+        mark.trimbox = RectangleObject(
+            (min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2))
+        )
+        page.merge_page(mark)
 
     @staticmethod
     def checks_valid_pdf(input_file) -> bool:
