@@ -1,167 +1,78 @@
-import os
 import unittest
 
-
-from tests.commons import (
-    create_config_file,
-    prepare_env,
-    restore_env,
-)
-from modules.config import Config
+from logo2pdf.config import Config
+from tests.commons import create_config_file, prepare_env, restore_env
 
 
 class TestConfigMethods(unittest.TestCase):
-    """
-    Testing Config
-    """
+    """Testing Config."""
 
-    def test_init(self):
-        """
-        Init method test
-        """
-
+    def test_init(self) -> None:
         tmp_dir = prepare_env("config_init")
-        config_file = os.path.join(tmp_dir, "config.conf")
-
+        config_file = tmp_dir / "config.json"
         create_config_file(config_file)
-
         try:
             config = Config(config_file)
-
             self.assertEqual(config.filename, config_file)
-
-        except Exception as e:
-            print(e)
-            self.fail()
-
         finally:
             restore_env(tmp_dir)
 
-    def test_load_data(self):
-        """
-        LoadData method test
-        """
-
+    def test_load_data(self) -> None:
         tmp_dir = prepare_env("config_load_data")
-
-        config_file = os.path.join(tmp_dir, "config.conf")
-
+        config_file = tmp_dir / "config.json"
         create_config_file(config_file)
-
         try:
             config = Config(config_file)
-
             res = config.load_config()
-
             self.assertTrue(res)
             self.assertEqual(config.config_logo_name, "willygroup")
-
-        except Exception as e:
-            print(e)
-            self.fail()
-
+            self.assertEqual(config.language, "auto")
         finally:
             restore_env(tmp_dir)
 
-    def test_load_not_existent_file(self):
-        """
-        LoadData method test with bad config file
-        """
-
-        tmp_dir = prepare_env("config_load_bad_data")
-
-        config_file = os.path.join(tmp_dir, "config.conf")
-
+    def test_load_not_existent_file(self) -> None:
+        tmp_dir = prepare_env("config_load_missing")
+        config_file = tmp_dir / "missing.json"
         try:
             config = Config(config_file)
-
-            res = config.load_config()
-
-            self.assertFalse(res)
-
-        except Exception as e:
-            print(e)
-            self.fail()
-
+            self.assertFalse(config.load_config())
         finally:
             restore_env(tmp_dir)
 
-    def test_load_bad_data(self):
-        """
-        LoadData method test with bad config file
-        """
-
+    def test_load_bad_data(self) -> None:
         tmp_dir = prepare_env("config_load_bad_data")
-
-        config_file = os.path.join(tmp_dir, "config.conf")
-
-        create_config_file(config_file, False)
-
+        config_file = tmp_dir / "config.json"
+        create_config_file(config_file, valid=False)
         try:
             config = Config(config_file)
-
-            res = config.load_config()
-
-            self.assertFalse(res)
-
-        except Exception as e:
-            print(e)
-            self.fail()
-
+            self.assertFalse(config.load_config())
         finally:
             restore_env(tmp_dir)
 
-    def test_set_config(self):
-        """
-        SetConfig method test with bad config file
-        """
+    def test_set_config(self) -> None:
         tmp_dir = prepare_env("config_set_config")
-
-        config_file = os.path.join(tmp_dir, "anyfile.conf")
-
+        config_file = tmp_dir / "anyfile.json"
         try:
-
             config = Config(config_file)
-
-            res = config.set_config("new_logo")
-
+            res = config.set_config("new_logo", language="it_IT")
             self.assertTrue(res)
             self.assertEqual(config.config_logo_name, "new_logo")
-
-        except Exception as e:
-            print(e)
-            self.fail()
-
+            self.assertEqual(config.language, "it_IT")
         finally:
             restore_env(tmp_dir)
 
-    def test_write_config(self):
-        """
-        WriteConfig method test with bad config file
-        """
-
+    def test_write_and_default_config(self) -> None:
         tmp_dir = prepare_env("config_write_config")
-
-        config_file = os.path.join(tmp_dir, "config.conf")
-
+        config_file = tmp_dir / "config.json"
         try:
             config = Config(config_file)
+            config.config_logo_name = "custom_logo"
+            self.assertFalse(config_file.is_file())
+            self.assertTrue(config.write_config())
+            self.assertTrue(config_file.is_file())
 
-            res = config.config_logo_name = "new_logo"
-
-            self.assertTrue(res)
-            self.assertFalse(os.path.isfile(config_file))
-
-            res = config.write_config()
-
-            self.assertTrue(res)
-
-            self.assertTrue(os.path.isfile(config_file))
-
-        except Exception as e:
-            print(e)
-            self.fail()
-
+            self.assertTrue(config.default())
+            self.assertEqual(config.config_logo_name, "willygroup")
         finally:
             restore_env(tmp_dir)
 

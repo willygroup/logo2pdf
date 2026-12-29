@@ -1,67 +1,44 @@
-import os
+from pathlib import Path
 import shutil
 import tempfile
 
-from modules.paths import Paths
+from logo2pdf.paths import Paths
 
-test_directory = os.path.realpath(__file__).replace(os.path.basename(__file__), "")
-
-
-def create_file(filename):
-    with open(filename, "w", encoding="utf-8") as f:
-        f.write("file: " + filename)
+TEST_DIRECTORY: Path = Path(__file__).resolve().parent
 
 
-def create_pdf_file(dest_filename, valid=True):
-    if valid:
-        shutil.copyfile(
-            os.path.join(test_directory, "test_files", "nologo_file.pdf"), dest_filename
-        )
-    else:
-        shutil.copyfile(
-            os.path.join(test_directory, "test_files", "invalid.pdf"), dest_filename
-        )
+def create_file(filename: str | Path) -> None:
+    Path(filename).write_text(f"file: {filename}", encoding="utf-8")
 
 
-def create_config_file(dest_filename, valid=True):
-    if valid:
-        shutil.copyfile(
-            os.path.join(test_directory, "test_files", "config.conf"), dest_filename
-        )
-    else:
-        shutil.copyfile(
-            os.path.join(test_directory, "test_files", "bad_config.conf"), dest_filename
-        )
+def create_pdf_file(dest_filename: str | Path, valid: bool = True) -> None:
+    source_name = "nologo_file.pdf" if valid else "invalid.pdf"
+    shutil.copyfile(TEST_DIRECTORY / "test_files" / source_name, dest_filename)
 
 
-def create_metadata_file(dest_filename, valid=True):
-    if valid:
-        shutil.copyfile(
-            os.path.join(test_directory, "test_files", "valid_metadata.json"),
-            dest_filename,
-        )
-    else:
-        shutil.copyfile(
-            os.path.join(test_directory, "test_files", "invalid_metadata.json"),
-            dest_filename,
-        )
+def create_config_file(dest_filename: str | Path, valid: bool = True) -> None:
+    source_name = "config.json" if valid else "bad_config.json"
+    shutil.copyfile(TEST_DIRECTORY / "test_files" / source_name, dest_filename)
 
 
-def create_logo_file(dest_filename):
-    shutil.copyfile(
-        os.path.join(test_directory, "test_files", "logo.pdf"), dest_filename
-    )
+def create_metadata_file(dest_filename: str | Path, valid: bool = True) -> None:
+    source_name = "valid_metadata.json" if valid else "invalid_metadata.json"
+    shutil.copyfile(TEST_DIRECTORY / "test_files" / source_name, dest_filename)
 
 
-def create_directory(pathname):
-    os.makedirs(pathname, exist_ok=True)
+def create_logo_file(dest_filename: str | Path) -> None:
+    shutil.copyfile(TEST_DIRECTORY / "test_files" / "logo.pdf", dest_filename)
 
 
-def prepare_env(suffix) -> str:
-    tmp_dir = tempfile.mkdtemp(suffix, "tmp_")
+def create_directory(pathname: str | Path) -> None:
+    Path(pathname).mkdir(parents=True, exist_ok=True)
+
+
+def prepare_env(suffix: str) -> Path:
+    tmp_dir = Path(tempfile.mkdtemp(suffix=suffix, prefix="tmp_"))
     Paths.init(tmp_dir)
     return tmp_dir
 
 
-def restore_env(directory):
+def restore_env(directory: str | Path) -> None:
     shutil.rmtree(directory, ignore_errors=True)

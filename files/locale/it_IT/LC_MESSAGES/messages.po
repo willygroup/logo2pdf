@@ -1,0 +1,96 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: logo2pdf 0.3.0\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Drag pdf files here!"
+msgstr "Trascina qui i file PDF!"
+
+msgid "Drag a logo (png) into the box below!"
+msgstr "Trascina un logo (PNG/JPG) nel riquadro qui sotto!"
+
+msgid "Drag a logo here"
+msgstr "Trascina un logo qui"
+
+msgid "Create PDF"
+msgstr "Crea PDF"
+
+msgid "Show PDF Logo"
+msgstr "Mostra PDF Logo"
+
+msgid "Set as Default"
+msgstr "Imposta come predefinito"
+
+msgid "Name:"
+msgstr "Nome:"
+
+msgid "Keep Aspect Ratio:"
+msgstr "Mantieni proporzioni:"
+
+msgid "Width:"
+msgstr "Larghezza:"
+
+msgid "Height:"
+msgstr "Altezza:"
+
+msgid "Pos. X:"
+msgstr "Pos. X:"
+
+msgid "Pos. Y:"
+msgstr "Pos. Y:"
+
+msgid "name"
+msgstr "nome"
+
+msgid "File"
+msgstr "File"
+
+msgid "Exit"
+msgstr "Esci"
+
+msgid "Settings"
+msgstr "Impostazioni"
+
+msgid "Edit"
+msgstr "Modifica"
+
+msgid "Help"
+msgstr "Aiuto"
+
+msgid "Info"
+msgstr "Info"
+
+msgid "About"
+msgstr "Informazioni"
+
+msgid "version"
+msgstr "Versione"
+
+msgid "author"
+msgstr "Autore"
+
+msgid "Ready"
+msgstr "Pronto"
+
+msgid "Processed {} file(s)"
+msgstr "Elaborati {} file"
+
+msgid "No file processed"
+msgstr "Nessun file elaborato"
+
+msgid "Default logo updated: {}"
+msgstr "Logo predefinito aggiornato: {}"
+
+msgid "Warning"
+msgstr "Attenzione"
+
+msgid "Cannot overwrite the currently loaded image with the same file."
+msgstr "Impossibile sovrascrivere l'immagine attualmente caricata con lo stesso file."
+
+msgid "Error"
+msgstr "Errore"
+
+msgid "Failed to create logo PDF. Check image file and numeric values."
+msgstr "Impossibile creare il PDF del logo. Controlla il file immagine e i valori numerici."

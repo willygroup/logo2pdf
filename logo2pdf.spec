@@ -1,17 +1,16 @@
 # -*- mode: python ; coding: utf-8 -*-
-
+import os
 
 a = Analysis(
-    ['main.py'],
-    pathex=[],
+    ["src/logo2pdf/__main__.py"],
+    pathex=["src"],
     binaries=[],
-    datas=[('files','files')],
+    datas=[("files", "files"), ("pyproject.toml", ".")],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[],
-    #excludes=['tkinter','PyQt6','PySide6','PySide2', 'matplotlib','xlrd', 'xlwt', 'xlsxwriter', 'openpyxl', 'pyxlsb','scipy','test'],   
+    excludes=["tkinter"],
     noarchive=False,
     optimize=0,
 )
@@ -22,27 +21,27 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name='logo2pdf',
-    icon='.\\files\\images\\icon.ico',
+    name="logo2pdf",
+    icon=os.path.join("files", "images", "icon.ico"),
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
     upx=True,
     console=False,
-    disable_windowed_traceback=True,
+    disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
 )
 
-
-
-a.binaries = a.binaries - TOC([
-    ('tcl85.dll', None, None),
-    ('tk85.dll', None, None),
-    ('_tkinter', None, None)
-])
+a.binaries = a.binaries - TOC(
+    [
+        ("tcl85.dll", None, None),
+        ("tk85.dll", None, None),
+        ("_tkinter", None, None),
+    ]
+)
 
 coll = COLLECT(
     exe,
@@ -51,5 +50,5 @@ coll = COLLECT(
     strip=False,
     upx=True,
     upx_exclude=[],
-    name='logo2pdf',
+    name="logo2pdf",
 )

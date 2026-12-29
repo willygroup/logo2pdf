@@ -1,103 +1,46 @@
 import unittest
-import os
 
-from modules.pdf_logo_creator import PdfLogoCreator, Point
-
-from tests.commons import (
-    prepare_env,
-    restore_env,
-    test_directory,
-)
+from logo2pdf.pdf_logo_creator import PdfLogoCreator, Point
+from tests.commons import TEST_DIRECTORY, prepare_env, restore_env
 
 
 class TestPdfLogoCreatorMethods(unittest.TestCase):
-    """
-    Testing PdfLogoCreator
-    """
+    """Testing PdfLogoCreator."""
 
-    def test_pdflogocreator_init(self):
-        """
-        Init method test
-        """
-
+    def test_pdflogocreator_init(self) -> None:
         tmp_dir = prepare_env("pdflogocreator")
-
-        image_file = os.path.join(test_directory, "test_files", "image_logo.png")
-        output_file = os.path.join(tmp_dir, "test.pdf")
-
-        pdf_logo = PdfLogoCreator(
-            image_file,
-            output_file,
-            Point(50, 50),
-            Point(6, 6),
-        )
-
-        # check if the file exist
+        image_file = TEST_DIRECTORY / "test_files" / "image_logo.png"
+        output_file = tmp_dir / "test.pdf"
         try:
+            pdf_logo = PdfLogoCreator(image_file, output_file, Point(50, 50), Point(6, 6))
             self.assertIsNotNone(pdf_logo)
-            self.assertTrue(os.path.exists(output_file))
-
-        except Exception as e:
-            print(e)
-            self.fail()
-
+            self.assertTrue(output_file.exists())
         finally:
             restore_env(tmp_dir)
 
-    def test_pdflogocreator_not_existent_image(self):
-        """
-        create_pdf_logo_creator test with not existent image
-        """
-
+    def test_pdflogocreator_not_existent_image(self) -> None:
         tmp_dir = prepare_env("pdflogocreator_not_existent")
-
-        image_file = os.path.join(tmp_dir, "image_logo.png")
-        output_file = os.path.join(tmp_dir, "test.pdf")
-
-        pdf_logo = PdfLogoCreator.create_pdf_logo_creator(
-            image_file,
-            output_file,
-            Point(50, 50),
-            Point(6, 6),
-        )
-
-        # check if the file exist
+        image_file = tmp_dir / "missing_logo.png"
+        output_file = tmp_dir / "test.pdf"
         try:
+            pdf_logo = PdfLogoCreator.create_pdf_logo_creator(
+                image_file, output_file, Point(50, 50), Point(6, 6)
+            )
             self.assertIsNone(pdf_logo)
-            self.assertFalse(os.path.exists(output_file))
-        except Exception as e:
-            print(e)
-            self.fail()
-
+            self.assertFalse(output_file.exists())
         finally:
             restore_env(tmp_dir)
 
-    def test_pdflogocreator_not_valid_image(self):
-        """
-        create_pdf_logo_creator test with invalid image
-        """
-
-        tmp_dir = prepare_env("pdflogocreator_not_existent_invalid")
-
-        image_file = os.path.join("tests", "test_files", "image_invalid.png")
-        output_file = os.path.join(tmp_dir, "test.pdf")
-
-        pdf_logo = PdfLogoCreator.create_pdf_logo_creator(
-            image_file,
-            output_file,
-            Point(50, 50),
-            Point(6, 6),
-        )
-
-        # check if the file exist
+    def test_pdflogocreator_not_valid_image(self) -> None:
+        tmp_dir = prepare_env("pdflogocreator_invalid")
+        image_file = TEST_DIRECTORY / "test_files" / "image_invalid.png"
+        output_file = tmp_dir / "test.pdf"
         try:
+            pdf_logo = PdfLogoCreator.create_pdf_logo_creator(
+                image_file, output_file, Point(50, 50), Point(6, 6)
+            )
             self.assertIsNone(pdf_logo)
-            self.assertFalse(os.path.exists(output_file))
-
-        except Exception as e:
-            print(e)
-            self.fail()
-
+            self.assertFalse(output_file.exists())
         finally:
             restore_env(tmp_dir)
 

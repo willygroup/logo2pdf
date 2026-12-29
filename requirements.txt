@@ -1,3 +1,0 @@
-fpdf
-PyPDF2
-pyside6
