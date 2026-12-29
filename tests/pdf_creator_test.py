@@ -1,6 +1,9 @@
 import os
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from PyPDF2 import PdfReader, PdfWriter
 
 from modules.paths import Paths
 from modules.pdf_creator import PdfCreator
@@ -127,6 +130,30 @@ class TestPdfCreatorMethods(unittest.TestCase):
 
         finally:
             restore_env(tmp_dir)
+
+    def test_watermark_preserves_mixed_page_formats(self):
+        # A4 portrait, US Letter landscape, and a rotated square.
+        formats = [(595, 842, 0), (792, 612, 0), (420, 420, 90)]
+        logo = os.path.join(test_directory, "test_files", "logo.pdf")
+        with TemporaryDirectory() as directory:
+            source = Path(directory) / "mixed.pdf"
+            output = Path(directory) / "watermarked.pdf"
+            writer = PdfWriter()
+            for width, height, rotation in formats:
+                writer.add_blank_page(width, height)
+                if rotation:
+                    writer.pages[-1].rotate(rotation)
+            with source.open("wb") as stream:
+                writer.write(stream)
+
+            self.assertTrue(PdfCreator(logo).create_watermark(source, output, logo))
+            pages = PdfReader(output).pages
+            self.assertEqual(len(pages), len(formats))
+            for page, expected in zip(pages, formats):
+                with self.subTest(expected=expected):
+                    box = page.mediabox
+                    self.assertEqual((box.width, box.height, page.rotation), expected)
+                    self.assertTrue(page.get_contents().get_data())
 
     def test_create_watermark_not_existing_logo(self):
         """
